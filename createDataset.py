@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
+from tqdm import tqdm
 
 
 DATASET_ID = "roneneldan/TinyStoriesInstruct"
@@ -64,7 +65,8 @@ def parseDataset(data, tokenizer, pad_id):
     tokened_stories = []
     tokened_keywords = []
 
-    for i in range(0, len(data), BATCH_SIZE):
+    batches = range(0, len(data), BATCH_SIZE)
+    for i in tqdm(batches, desc="Encoding dataset", unit="batch"):
         batch = data[i:i+BATCH_SIZE]
 
         parsed_keywords = []

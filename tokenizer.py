@@ -1,0 +1,72 @@
+from collections import Counter
+import json
+from pathlib import Path
+import re
+
+
+class Tokenizer:
+    PAD_ID = 0
+    UNK_ID = 1
+    PAD_TOKEN = "[PAD]"
+    UNK_TOKEN = "[UNK]"
+
+    def __init__(self, vocab_path):
+    
+        self._vocab_path = Path(vocab_path)
+
+        #Try opening a saved vocab
+        try:
+            with self._vocab_path.open(encoding="utf-8") as file:
+                vocab = json.load(file)
+        #If it doesnt exist, start a new one
+        except FileNotFoundError:
+            vocab = {self.PAD_TOKEN: self.PAD_ID, self.UNK_TOKEN: self.UNK_ID}
+
+        self._token_to_id = vocab
+        self._id_to_token = sorted(vocab, key=vocab.__getitem__)
+        self._token_counts = Counter()
+
+    #seperate a text into the indivdual words or punctuation
+    def split(self, text):
+        word_or_symbol = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*|\d+|[^\s]")
+        formatted = text.lower().replace("\u2018", "'").replace("\u2019", "'")
+        return word_or_symbol.findall(formatted)
+
+    #get number of words in tokenizer
+    def __len__(self):
+        return len(self._id_to_token)
+
+    #Add a word to the vocab if not already in
+    def update(self, text):
+        tokens = self.split(text)
+        self._token_counts.update(tokens)
+        for token in tokens:
+            if token not in self._token_to_id:
+                self._token_to_id[token] = len(self)
+                self._id_to_token.append(token)
+
+    #keep the top [cap] tokens, sorted by num occurences
+    def filter(self, cap):
+        kept_tokens = [token for token, _ in self._token_counts.most_common(cap)]
+        print(self._token_counts.most_common(cap))
+        self._id_to_token = [self.PAD_TOKEN, self.UNK_TOKEN, *kept_tokens]
+        self._token_to_id = {
+            token: token_id for token_id, token in enumerate(self._id_to_token)
+        }
+
+    #Turn vocab words into tokens
+    def encode(self, text):
+        return [self._token_to_id.get(token, self.UNK_ID) for token in self.split(text)]
+
+    #Turn tokens into words, then formats it back together
+    def decode(self, ids):
+        tokens = [self._id_to_token.get(idx, "[UNK]") for idx in ids]
+        text = " ".join(tokens)
+        formatted = re.sub(r'\s+([.,!?;:])', r'\1', text)
+        return formatted
+
+    #Save the vocab dictionary
+    def save(self):
+        self._vocab_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(self._token_to_id, ensure_ascii=False, indent=2) + "\n"
+        self._vocab_path.write_text(payload, encoding="utf-8")
