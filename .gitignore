@@ -1,2 +1,4 @@
 /data/*.npy
 /__pycache__
+/saved_tokenizer
+/data/saved_tokenizer

@@ -5,16 +5,14 @@ from tqdm import tqdm
 from createDataset import DATASET_ID, SOURCE_FILES, END_OF_TEXT, STORY_METADATA, parse_entry
 from tokenizer import Tokenizer
 
-TOKEN_CAP = 8000
+TOKEN_CAP = 2000
 
 def main():
 
     #Dataset 
     source_path = hf_hub_download(DATASET_ID, SOURCE_FILES["train"], repo_type="dataset")
     data = Path(source_path).read_text(encoding="utf-8-sig", errors="replace").split(END_OF_TEXT)
-    path = "saved_tokenizer"
-
-    tokenizer = Tokenizer(path)
+    tokenizer = Tokenizer(load_existing=False)
 
     print("building tokenizer")
     for entry in tqdm(data):

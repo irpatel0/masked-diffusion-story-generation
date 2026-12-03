@@ -3,24 +3,30 @@ import json
 from pathlib import Path
 import re
 
-
 class Tokenizer:
     PAD_ID = 0
     UNK_ID = 1
     PAD_TOKEN = "[PAD]"
     UNK_TOKEN = "[UNK]"
 
-    def __init__(self, vocab_path):
+    def __init__(self, load_existing=True):
     
-        self._vocab_path = Path(vocab_path)
+        self._vocab_path = Path(__file__).resolve().parent / "data" / "saved_tokenizer"
+        self.pad_id = self.PAD_ID
+        self.unk_id = self.UNK_ID
 
-        #Try opening a saved vocab
-        try:
-            with self._vocab_path.open(encoding="utf-8") as file:
-                vocab = json.load(file)
-        #If it doesnt exist, start a new one
-        except FileNotFoundError:
-            vocab = {self.PAD_TOKEN: self.PAD_ID, self.UNK_TOKEN: self.UNK_ID}
+        vocab = {self.PAD_TOKEN: self.PAD_ID, self.UNK_TOKEN: self.UNK_ID}
+
+        if load_existing:
+            #Try opening the saved vocab list
+            try:
+                with self._vocab_path.open(encoding="utf-8") as file:
+                    vocab = json.load(file)
+            #Throw an error if it does not exist
+            except FileNotFoundError as exc:
+                raise FileNotFoundError(
+                    f"Tokenizer vocabulary not found at {self._vocab_path}. Run buildTokenizer.py first."
+                ) from exc
 
         self._token_to_id = vocab
         self._id_to_token = sorted(vocab, key=vocab.__getitem__)
@@ -48,7 +54,6 @@ class Tokenizer:
     #keep the top [cap] tokens, sorted by num occurences
     def filter(self, cap):
         kept_tokens = [token for token, _ in self._token_counts.most_common(cap)]
-        print(self._token_counts.most_common(cap))
         self._id_to_token = [self.PAD_TOKEN, self.UNK_TOKEN, *kept_tokens]
         self._token_to_id = {
             token: token_id for token_id, token in enumerate(self._id_to_token)
@@ -60,7 +65,7 @@ class Tokenizer:
 
     #Turn tokens into words, then formats it back together
     def decode(self, ids):
-        tokens = [self._id_to_token.get(idx, "[UNK]") for idx in ids]
+        tokens = [self._id_to_token[idx] for idx in ids]
         text = " ".join(tokens)
         formatted = re.sub(r'\s+([.,!?;:])', r'\1', text)
         return formatted

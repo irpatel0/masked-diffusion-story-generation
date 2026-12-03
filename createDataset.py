@@ -3,8 +3,9 @@ from pathlib import Path
 
 import numpy as np
 from huggingface_hub import hf_hub_download
-from tokenizers import Tokenizer
 from tqdm import tqdm
+
+from tokenizer import Tokenizer
 
 
 DATASET_ID = "roneneldan/TinyStoriesInstruct"
@@ -12,12 +13,9 @@ SOURCE_FILES = {
     "train": "TinyStories-Instruct-train.txt",
     "validation": "TinyStories-Instruct-valid.txt",
 }
-TOKENIZER_ID = "openai-community/gpt2"
 END_OF_TEXT = "<|endoftext|>"
 
-MAX_KEYWORD_LEN = 4
 MAX_STORY_LEN = 1024
-BATCH_SIZE = 1024
 
 STORY_METADATA = re.compile(
     r"^(?:summary|features|random sentence|moral(?: value)?)\s*:"
@@ -35,7 +33,7 @@ def parse_entry(entry):
 
         #Keywords
         if formatted.startswith('words:'):
-            keywords = formatted.split(":", 1)[1].split(",")[:3]
+            keywords = formatted.split(":", 1)[1].split(",")
             in_story = False
 
         #Story
@@ -48,97 +46,100 @@ def parse_entry(entry):
             if STORY_METADATA.match(formatted):
                 in_story = False
             else:
-                story_words.append(line)
+                story_words.append(formatted)
 
     #formatting
-    keywords = [w.strip() for w in keywords[:3]] if keywords else []
-    keywords = (keywords + [""] * 3)[:3]
-    story_words = '\n'.join(story_words).strip()
+    keywords = [w.strip() for w in keywords] if keywords else []
+    story_words = ' '.join(story_words).strip()
+    story_words = story_words.replace(r"\n", " ")
+    story_words = re.sub(r"\\+(?=')", "", story_words)
     return keywords, story_words
 
 #Pad a list to the given length 
 def pad(ids, length, pad_id):
     return ids + [pad_id] * (length - len(ids))
 
-def parseDataset(data, tokenizer, pad_id):
+def parseDataset(data, tokenizer):
 
-    tokened_stories = []
+    #Pre-fill the story array with [PAD]s
+    max_entries = len(data)
+    tokened_stories = np.full((max_entries, MAX_STORY_LEN), tokenizer.PAD_ID, dtype=np.uint16)
     tokened_keywords = []
+    idx = 0
 
-    batches = range(0, len(data), BATCH_SIZE)
-    for i in tqdm(batches, desc="Encoding dataset", unit="batch"):
-        batch = data[i:i+BATCH_SIZE]
+    lost_to_no_story = 0
+    lost_to_no_keywords = 0
+    lost_to_unknown_story_encodings = 0
+    lost_to_unknown_kw_encodings = 0
 
-        parsed_keywords = []
-        parsed_stories = []
+
+    for entry in tqdm(data):
 
         #get the formatted keywords and story from each dataset entry
-        for entry in batch:
-            keywords, story = parse_entry(entry)
+        keywords, story = parse_entry(entry)
 
-            #skip over missing stories
-            if not story:
-                continue
+        #skip over missing stories
+        if not story:
+            lost_to_no_story += 1
+            continue
 
-            parsed_keywords.append(keywords)
-            parsed_stories.append(story)
+        #skip over missing, extra, or incorrect keywords
+        if len(keywords) != 3 or not all(keywords):
+            lost_to_no_keywords += 1
+            continue
 
         #Encode the story and keywords in a batch
-        story_encodings = tokenizer.encode_batch(parsed_stories, add_special_tokens=False)
-        keyword_encodings = tokenizer.encode_batch(
-            [word for keywords in parsed_keywords for word in keywords],
-            add_special_tokens=False,
-        )
+        story_encodings = tokenizer.encode(story)
+        keyword_encodings = [tokenizer.encode(word) for word in keywords]
 
-        #For each tokenized story/keywords
-        for index, story_encoding in enumerate(story_encodings):
+        #ensure that encoding kept 1 ID per word
+        if any(len(ids) != 1 for ids in keyword_encodings):
+            lost_to_no_keywords += 1
+            continue
 
-            #extract story tokens
-            story_ids = story_encoding.ids
+        #Skip over stories too long or containing unknown encodings
+        if len(story_encodings) > MAX_STORY_LEN or tokenizer.UNK_ID in story_encodings:
+            lost_to_unknown_story_encodings += 1
+            continue
 
-            #extract keyword tokens
-            start = index * 3
-            keyword_ids = [encoding.ids for encoding in keyword_encodings[start:start + 3]]
+        #Skip over stories with unknown keyword encodings
+        if any(tokenizer.UNK_ID in kw for kw in keyword_encodings):
+            lost_to_unknown_kw_encodings += 1
+            continue
 
-            #skip over stories or keywords too large
-            if len(story_ids) > MAX_STORY_LEN:
-                continue
+        #Replace the [PADs] on the current array with the encodings
+        tokened_stories[idx, :len(story_encodings)] = story_encodings
+        tokened_keywords.append([ids[0] for ids in keyword_encodings])
+        idx += 1
 
-            if any(len(ids) > MAX_KEYWORD_LEN for ids in keyword_ids):
-                continue
-
-            #pad the stories and tokens to their respective max lengths
-            padded_stories = pad(story_ids, MAX_STORY_LEN, pad_id)
-            padded_keywords = [pad(ids, MAX_KEYWORD_LEN, pad_id) for ids in keyword_ids]
-
-            #add final tokenized outputs to array
-            tokened_stories.append(np.array(padded_stories, dtype=np.uint16))
-            tokened_keywords.append(np.array(padded_keywords, dtype=np.uint16))
+    print(f"No story: {lost_to_no_story}")
+    print(f"No kw: {lost_to_no_keywords}")
+    print(f"unk story: {lost_to_unknown_story_encodings}")
+    print(f"unk kw: {lost_to_unknown_kw_encodings}")
 
     #return tokenized outputs
-    return np.stack(tokened_stories), np.stack(tokened_keywords)
-    
+    return tokened_stories[:idx], tokened_keywords
 
 def main():
 
     #Dataset and tokenizer 
+    tokenizer = Tokenizer()
     source_path = hf_hub_download(DATASET_ID, SOURCE_FILES["train"], repo_type="dataset")
-    tokenizer_path = hf_hub_download(TOKENIZER_ID, "tokenizer.json")
-    tokenizer = Tokenizer.from_file(tokenizer_path)
-    pad_id = tokenizer.token_to_id(END_OF_TEXT)
 
     data = Path(source_path).read_text(encoding="utf-8-sig", errors="replace").split(END_OF_TEXT)
 
     #Get tokenized stories and keywords
-    t_stories, t_keywords = parseDataset(data, tokenizer, pad_id=pad_id)
+    t_stories, t_keywords = parseDataset(data, tokenizer)
 
     #Save to .npy file
     save_path = Path(__file__).resolve().parent / "data"
     save_path.mkdir(parents=True, exist_ok=True)
 
-    np.save(save_path/ "train1_stories.npy", t_stories)
-    np.save(save_path / "train1_keywords.npy", t_keywords)
-    print(f"Saved {len(t_stories):,} pairs to /data")
+    print(f"{len(t_stories)} retained out of {len(data)}")
+
+    np.save(save_path / "train_stories.npy", t_stories)
+    np.save(save_path / "train_keywords.npy", np.asarray(t_keywords, dtype=np.uint16).reshape(-1, 3))
+    print(f"Saved {len(t_stories):,} pairs to data/")
 
 
 if __name__ == "__main__":
