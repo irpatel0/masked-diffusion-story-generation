@@ -6,16 +6,30 @@ import re
 class Tokenizer:
     PAD_ID = 0
     UNK_ID = 1
+    SEP_ID = 2
+    EOS_ID = 3
+    MASK_ID = 4
     PAD_TOKEN = "[PAD]"
     UNK_TOKEN = "[UNK]"
+    SEP_TOKEN = "[SEP]"
+    EOS_TOKEN = "[EOS]"
+    MASK_TOKEN = "[MASK]"
+
 
     def __init__(self, load_existing=True):
     
         self._vocab_path = Path(__file__).resolve().parent / "data" / "saved_tokenizer"
         self.pad_id = self.PAD_ID
         self.unk_id = self.UNK_ID
+        self.sep_id = self.SEP_ID
+        self.eos_id = self.EOS_ID
+        self.mask_id = self.MASK_ID
 
-        vocab = {self.PAD_TOKEN: self.PAD_ID, self.UNK_TOKEN: self.UNK_ID}
+        vocab = {self.PAD_TOKEN: self.PAD_ID, 
+                 self.UNK_TOKEN: self.UNK_ID,
+                 self.SEP_TOKEN: self.SEP_ID,
+                 self.EOS_TOKEN: self.EOS_ID,
+                 self.MASK_TOKEN: self.MASK_ID}
 
         if load_existing:
             #Try opening the saved vocab list
@@ -54,7 +68,7 @@ class Tokenizer:
     #keep the top [cap] tokens, sorted by num occurences
     def filter(self, cap):
         kept_tokens = [token for token, _ in self._token_counts.most_common(cap)]
-        self._id_to_token = [self.PAD_TOKEN, self.UNK_TOKEN, *kept_tokens]
+        self._id_to_token = [self.PAD_TOKEN, self.UNK_TOKEN, self.SEP_TOKEN, self.EOS_TOKEN, self.MASK_TOKEN, *kept_tokens]
         self._token_to_id = {
             token: token_id for token_id, token in enumerate(self._id_to_token)
         }

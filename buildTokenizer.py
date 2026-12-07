@@ -5,7 +5,7 @@ from tqdm import tqdm
 from createDataset import DATASET_ID, SOURCE_FILES, END_OF_TEXT, STORY_METADATA, parse_entry
 from tokenizer import Tokenizer
 
-TOKEN_CAP = 2000
+TOKEN_CAP = 1000
 
 def main():
 

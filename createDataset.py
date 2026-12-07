@@ -63,7 +63,7 @@ def parseDataset(data, tokenizer):
 
     #Pre-fill the story array with [PAD]s
     max_entries = len(data)
-    tokened_stories = np.full((max_entries, MAX_STORY_LEN), tokenizer.PAD_ID, dtype=np.uint16)
+    tokened_stories = np.full((max_entries, MAX_STORY_LEN), tokenizer.PAD_ID)
     tokened_keywords = []
     idx = 0
 
