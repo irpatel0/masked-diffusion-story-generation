@@ -15,7 +15,7 @@ SOURCE_FILES = {
 }
 END_OF_TEXT = "<|endoftext|>"
 
-MAX_STORY_LEN = 1024
+MAX_STORY_LEN = 256
 
 STORY_METADATA = re.compile(
     r"^(?:summary|features|random sentence|moral(?: value)?)\s*:"
@@ -63,7 +63,7 @@ def parseDataset(data, tokenizer):
 
     #Pre-fill the story array with [PAD]s
     max_entries = len(data)
-    tokened_stories = np.full((max_entries, MAX_STORY_LEN), tokenizer.PAD_ID)
+    tokened_stories = np.full((max_entries, MAX_STORY_LEN), tokenizer.PAD_ID, dtype=np.uint16)
     tokened_keywords = []
     idx = 0
 
@@ -124,22 +124,24 @@ def main():
 
     #Dataset and tokenizer 
     tokenizer = Tokenizer()
-    source_path = hf_hub_download(DATASET_ID, SOURCE_FILES["train"], repo_type="dataset")
-
-    data = Path(source_path).read_text(encoding="utf-8-sig", errors="replace").split(END_OF_TEXT)
-
-    #Get tokenized stories and keywords
-    t_stories, t_keywords = parseDataset(data, tokenizer)
-
-    #Save to .npy file
+    
     save_path = Path(__file__).resolve().parent / "data"
     save_path.mkdir(parents=True, exist_ok=True)
 
-    print(f"{len(t_stories)} retained out of {len(data)}")
+    #Build one dataset per split (train and validation)
+    for split, filename in SOURCE_FILES.items():
+        print(f"--- {split} ---")
+        source_path = hf_hub_download(DATASET_ID, filename, repo_type="dataset")
+        data = Path(source_path).read_text(encoding="utf-8-sig", errors="replace").split(END_OF_TEXT)
 
-    np.save(save_path / "train_stories.npy", t_stories)
-    np.save(save_path / "train_keywords.npy", np.asarray(t_keywords, dtype=np.uint16).reshape(-1, 3))
-    print(f"Saved {len(t_stories):,} pairs to data/")
+        #Get tokenized stories and keywords
+        t_stories, t_keywords = parseDataset(data, tokenizer)
+        print(f"{len(t_stories)} retained out of {len(data)}")
+
+        #Save to .npy file
+        np.save(save_path / f"{split}_stories.npy", t_stories)
+        np.save(save_path / f"{split}_keywords.npy", np.asarray(t_keywords, dtype=np.uint16).reshape(-1, 3))
+        print(f"Saved {len(t_stories):,} pairs to data/{split}_*.npy")
 
 
 if __name__ == "__main__":
