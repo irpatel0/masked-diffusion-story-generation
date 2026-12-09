@@ -121,10 +121,27 @@ def train(model, dataloader, epochs, device):
         print(f"Epoch [{epoch + 1}/{epochs}] | Loss: {(epochLoss / len(dataloader)):.4f}")
 
     torch.save(model.state_dict(), "data/autoregressive.pt")
-    total_params = sum(p.numel() for p in model.parameters())
-    print(f"Total parameters: {total_params}")
 
     return model
+
+def eval(model, dataloader, device):
+    criterion = nn.CrossEntropyLoss(ignore_index=PAD_ID)
+
+    model.eval()
+    evalLoss = 0
+    for batch in tqdm(dataloader):
+        batch = batch.to(device)
+        #keywords, seperator, and everything up until the last word
+        inputs = batch[:, :-1]
+        #model outputs
+        outputs = model(inputs)
+        #loss
+        loss = criterion(
+            outputs[:, 3:, :].reshape(-1, model.vocabSize), #Remove the predictions coming from keywords
+            batch[:, 4:].reshape(-1), #Remove the keywords and seperator
+        )
+        evalLoss += loss.item()
+    print(f"Loss: {(evalLoss / len(dataloader)):.4f}")
 
 def generate(model, device, keywords, temp, scale_factor):
     model.eval()
@@ -181,25 +198,32 @@ def main():
     data_dir = Path(__file__).resolve().parent / "data"
     train_stories = np.load(data_dir / "train_stories.npy", mmap_mode="r")
     train_keywords = np.load(data_dir / "train_keywords.npy", mmap_mode="r")
+    test_stories = np.load(data_dir / "validation_stories.npy", mmap_mode="r")
+    test_keywords = np.load(data_dir / "validation_keywords.npy", mmap_mode="r")
 
     #Create dataset from stories and keywords
-    dataset = StoryDataset(train_stories, train_keywords)
+    train_dataset = StoryDataset(train_stories, train_keywords)
+    test_dataset = StoryDataset(test_stories, test_keywords)
 
-    #Create dataloader
-    dataloader = DataLoader(dataset, batch_size=32, shuffle=True, collate_fn=generateBatch)
+    #Create dataloaders
+    train_dataloader = DataLoader(train_dataset, batch_size=32, shuffle=True, collate_fn=generateBatch)
+    test_dataloader = DataLoader(test_dataset, batch_size=32, shuffle=True, collate_fn=generateBatch)
 
     model = StoryTransformer(len(tokenizer)).to(device)
 
     # train model
-    model = train(model, dataloader, epochs=5, device=device)
+    # model = train(model, train_dataloader, epochs=3, device=device)
 
-    #test model
+    # eval model & num params
+    # model.load_state_dict(torch.load("data/autoregressive.pt"))
+    # eval(model, test_dataloader, device=device)
+    # total_params = sum(p.numel() for p in model.parameters())
+    # print(f"Total parameters: {total_params}")
+
+    #use model
     model.load_state_dict(torch.load("data/autoregressive.pt"))
-
-    story = generate(model, device, ["bed", "apple", "!"], temp=0.8, scale_factor=0.12)
-    print("\n")
-    print(story)
-    print("\n")
+    story = generate(model, device, keywords=["park", "monkey", "apple"], temp=0.7, scale_factor=0.08)
+    print("\n" + story + "\n")
 
 
 if __name__ == "__main__":

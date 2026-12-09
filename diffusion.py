@@ -44,7 +44,7 @@ class StoryTransformer(nn.Module):
         self.vocabSize = vocabSize
 
         encoder_layer = nn.TransformerEncoderLayer(d_model=self.dim, nhead=8, batch_first=True)
-        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=2)
+        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=8)
 
         self.embedding = nn.Embedding(vocabSize, self.dim)
         self.classifier = nn.Linear(self.dim, vocabSize)
@@ -105,11 +105,11 @@ def train(model, dataloader, epochs, device):
 
     for epoch in tqdm(range(epochs)):
         epochLoss = 0
-        for batch in dataloader:
+        for batch in tqdm(dataloader):
             batch = batch.to(device)
 
             # Use a random t for each story
-            t = torch.rand(batch.size(0), device=device) * 0.999
+            t = 0.001 + torch.rand(batch.size(0), device=device) * 0.998
 
             # mask the stories
             inputs, masked = maskStory(batch, t)
@@ -205,16 +205,14 @@ def main():
     model = StoryTransformer(len(tokenizer)).to(device)
 
     #train model
-    model = train(model, dataloader, epochs=1, device=device)
+    model = train(model, dataloader, epochs=3, device=device)
     torch.save(model.state_dict(), data_dir / "diffusion.pt")
 
     #test model
     # model.load_state_dict(torch.load(data_dir / "diffusion.pt", map_location=device))
 
     story = generate(model, device, ["jack", "forest", "cat"], temp=1, steps=64)
-    print("\n")
-    print(story)
-    print("\n")
+    print("\n" + story + "\n")
 
 
 if __name__ == "__main__":
