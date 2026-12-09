@@ -41,7 +41,7 @@ class StoryTransformer(nn.Module):
         self.vocabSize = vocabSize
 
         encoder_layer = nn.TransformerEncoderLayer(d_model=self.dim, nhead=8, batch_first=True)
-        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=2)
+        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=8)
 
         self.embedding = nn.Embedding(vocabSize, self.dim)
         self.classifier = nn.Linear(self.dim, vocabSize)
@@ -96,7 +96,7 @@ def train(model, dataloader, epochs, device):
 
     for epoch in tqdm(range(epochs)):
         epochLoss = 0
-        for batch in dataloader:
+        for batch in tqdm(dataloader):
             batch = batch.to(device)
 
             #keywords, seperator, and everything up until the last word
@@ -120,29 +120,53 @@ def train(model, dataloader, epochs, device):
 
         print(f"Epoch [{epoch + 1}/{epochs}] | Loss: {(epochLoss / len(dataloader)):.4f}")
 
+    torch.save(model.state_dict(), "data/autoregressive.pt")
+    total_params = sum(p.numel() for p in model.parameters())
+    print(f"Total parameters: {total_params}")
+
     return model
 
-def generate(model, device, keywords, temp):
+def generate(model, device, keywords, temp, scale_factor):
     model.eval()
 
+    #Take in the raw words and turn them into tokens
     kw_tokens = []
     for word in keywords:
         kw_tokens.append(tokenizer.encode(word)[0])
 
-    kw_tokens.append(SEP_ID)
+    #Add in the seperator token
+    tokens = kw_tokens.copy()
+    tokens.append(SEP_ID)
 
     with torch.no_grad():
-        generated = torch.tensor([kw_tokens]).to(device).long()
+        scaling = 0
+        generated = torch.tensor([tokens]).to(device).long()
 
-        for _ in range(MAX_LENGTH-4):
+        #append generated outputs to chain
+        for i in range(MAX_LENGTH-4):
+            #logits
             outputs = model(generated)
 
-            probs = torch.softmax((outputs[0, -1, :] / temp), dim=-1)
-            next_token = torch.multinomial(probs, num_samples=1)
+            #scale the logits to increase their odds as the story progresses
+            logits = outputs[0, -1, :]
+            logits[kw_tokens] += scaling
 
+            #softmax
+            probs = torch.softmax((logits / temp), dim=-1)
+
+            #sample token and increase scaling
+            next_token = torch.multinomial(probs, num_samples=1)
+            scaling += scale_factor
+
+            #Remove the kw token from the boosting list if it gets used
+            if(next_token.item() in kw_tokens):
+                kw_tokens.remove(next_token)
+
+            #break if model chooses end of sentence
             if next_token.item() == EOS_ID:
                 break
 
+            #append
             generated = torch.cat((generated, next_token.view(1, 1)), dim=1)
 
     generated_tokens = generated[0, 4:].tolist()
@@ -166,14 +190,13 @@ def main():
 
     model = StoryTransformer(len(tokenizer)).to(device)
 
-    #train model
-    # model = train(model, dataloader, epochs=250, device=device)
-    # torch.save(model.state_dict(), "data/autoregressive.pt")
+    # train model
+    model = train(model, dataloader, epochs=5, device=device)
 
     #test model
     model.load_state_dict(torch.load("data/autoregressive.pt"))
 
-    story = generate(model, device, ["jack", "forest", "cat"], 2)
+    story = generate(model, device, ["bed", "apple", "!"], temp=0.8, scale_factor=0.12)
     print("\n")
     print(story)
     print("\n")

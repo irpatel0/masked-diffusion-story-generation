@@ -2,10 +2,10 @@ from huggingface_hub import hf_hub_download
 from pathlib import Path
 from tqdm import tqdm
 
-from createDataset import DATASET_ID, SOURCE_FILES, END_OF_TEXT, STORY_METADATA, parse_entry
+from createDataset import DATASET_ID, SOURCE_FILES, END_OF_TEXT, parse_entry
 from tokenizer import Tokenizer
 
-TOKEN_CAP = 1000
+TOKEN_CAP = 2000
 
 def main():
 
