@@ -81,7 +81,11 @@ class Tokenizer:
     def decode(self, ids):
         tokens = [self._id_to_token[idx] for idx in ids]
         text = " ".join(tokens)
-        formatted = re.sub(r'\s+([.,!?;:])', r'\1', text)
+        #This is AI generated regex formatting
+        formatted = re.sub(r'\s+([.,!?;:])', r'\1', text) #removes whitespace before puncturation
+        formatted = re.sub(r'"\s*([^"]*?)\s*"', r'"\1"', formatted) #closes whitespace between paired quotes
+        formatted = re.sub(r'“\s+', '“', formatted) #removes whitespace after opening quotes
+        formatted = re.sub(r'\s+”', '”', formatted) #removes whitespace after closing quotes
         return formatted
 
     #Save the vocab dictionary

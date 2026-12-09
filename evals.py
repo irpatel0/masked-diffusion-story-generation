@@ -110,6 +110,7 @@ def generateWithDiff(model, device, kw_tokens, temp, steps):
     sentence = tokenizer.decode(generated_tokens)
     return sentence, len(generated_tokens)
 
+#Count how many times the keywords appear in the generated story
 def countKeywords(keyword_tokens, story_tokens):
     words = story_tokens.copy()
     included = 0
@@ -193,7 +194,7 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     #gather data
-    num_samples = 1
+    num_samples = 5
 
     data_dir = Path(__file__).resolve().parent / "data"
     test_stories = np.load(data_dir / "validation_stories.npy", mmap_mode="r")[:num_samples]
