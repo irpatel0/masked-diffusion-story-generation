@@ -15,7 +15,7 @@ PAD_ID=tokenizer.PAD_ID
 SEP_ID=tokenizer.SEP_ID
 EOS_ID=tokenizer.EOS_ID
 
-MAX_LENGTH = 1032
+MAX_LENGTH = 264
 
 class PositionalEncoding(nn.Module):
     def __init__(self, embed_size):
