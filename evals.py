@@ -4,10 +4,22 @@ from pathlib import Path
 from tqdm import tqdm
 import time
 
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import DataLoader
+from transformers import AutoTokenizer, AutoModelForCausalLM
 
 from models import StoryTransformer, StoryDataset, tokenizer
 from models import PAD_ID, SEP_ID, EOS_ID, MASK_ID, UNK_ID, MAX_LENGTH, PREFIX_LENGTH
+
+def perplexityScore(story, gpt2Tokenizer, gpt2Model, device):
+
+    #encode the story with GPT2's tokenizer
+    encodedStory = gpt2Tokenizer(story, return_tensors="pt").to(device)
+
+    with torch.no_grad():
+        loss = gpt2Model(**encodedStory, labels=encodedStory["input_ids"]).loss
+
+    ppl = torch.exp(loss).item()
+    return ppl
 
 def generateWithAR(model, device, kw_tokens, temp, scale_factor):
     model.eval()
@@ -107,7 +119,7 @@ def countKeywords(keyword_tokens, story_tokens):
             words.remove(kw)
     return included
             
-def evaluate(arModel, diffModel, dataloader, device, temp, scale_factor, steps, numSamples):
+def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, temp, scale_factor, steps, numSamples):
 
     arTimes = 0
     diffTimes = 0
@@ -118,39 +130,62 @@ def evaluate(arModel, diffModel, dataloader, device, temp, scale_factor, steps, 
     arKWsIncluded = 0
     diffKWsIncluded = 0
 
+    basePPL = 0
+    arPPL = 0
+    diffPPL = 0
+
     for story in tqdm(dataloader):
 
-        keyword_tokens = story[0, :3].tolist()
+        #extract the keywords and story
+        keywordTokens = story[0, :3].tolist()
+        storyText = tokenizer.decode(story[0, 4:-1].tolist())
 
+        #Baseline Metrics
+        basePPL += perplexityScore(storyText, gpt2Tokenizer, gpt2Model, device)
+
+        #Autoregression Metrics
         start = time.perf_counter()
-        story, numTokens = generateWithAR(arModel, device, keyword_tokens, temp, scale_factor)
+        arstory, numTokens = generateWithAR(arModel, device, keywordTokens, temp, scale_factor)
         arTimes += time.perf_counter() - start
         arTokens += numTokens
-        arKWsIncluded += countKeywords(keyword_tokens, tokenizer.encode(story))
+        arKWsIncluded += countKeywords(keywordTokens, tokenizer.encode(arstory))
+        arPPL += perplexityScore(arstory, gpt2Tokenizer, gpt2Model, device)
 
+        #Diffusion Metrics
         start = time.perf_counter()
-        story, numTokens = generateWithDiff(diffModel, device, keyword_tokens, temp, steps)
+        diffStory, numTokens = generateWithDiff(diffModel, device, keywordTokens, temp, steps)
         diffTimes += time.perf_counter() - start
         diffTokens += numTokens
-        diffKWsIncluded += countKeywords(keyword_tokens, tokenizer.encode(story))
+        diffKWsIncluded += countKeywords(keywordTokens, tokenizer.encode(diffStory))
+        diffPPL += perplexityScore(diffStory, gpt2Tokenizer, gpt2Model, device)
 
+    #Autoregression Metrics
     avgARtime = arTimes / numSamples
     arKeywordRate = arKWsIncluded / (numSamples*3)
     avgARlen = arTokens / numSamples
+    avgARppl = arPPL / numSamples
 
+    #Diffusion Metrics
     avgDifftime = diffTimes / numSamples
     diffKeywordRate = diffKWsIncluded / (numSamples*3)
     avgDiffLen = diffTokens / numSamples
+    avgDiffppl = diffPPL / numSamples
 
+    #Print Metrics
     print("\n")
-    print(f"Average AR Response Time: {avgARtime:.2f} seconds")
-    print(f"AR Keyword Rate: {(arKeywordRate * 100):.2f}% ({arKWsIncluded} / {numSamples * 3})")
-    print(f"Average AR Response Length: {avgARlen}")
+    print(f"Average Autoregression Response Time: {avgARtime:.2f} seconds")
+    print(f"Autoregression Keyword Rate: {(arKeywordRate * 100):.2f}% ({arKWsIncluded} / {numSamples * 3})")
+    print(f"Average Autoregression Response Length: {avgARlen} tokens")
+    print(f"Average Autoregression Perplexity Score: {avgARppl:.2f}")
 
     print("\n")
     print(f"Average Diffusion Response Time: {avgDifftime:.2f} seconds")
     print(f"Diffusion Keyword Rate: {(diffKeywordRate * 100):.2f}% ({diffKWsIncluded} / {numSamples * 3})")
-    print(f"Average Diffusion Response Length: {avgDiffLen}")
+    print(f"Average Diffusion Response Length: {avgDiffLen} tokens")
+    print(f"Average Diffusion Perplexity Score: {avgDiffppl:.2f}")
+
+    print("\n")
+    print(f"Baseline Perplexity: {(basePPL/numSamples):.1f} | Autoregression Perplexity: {avgARppl:.1f} | Diffusion Perplexity: {avgDiffppl:.1f}")
     
 
 def main():
@@ -177,8 +212,12 @@ def main():
     diff_model = StoryTransformer(len(tokenizer), causal=False).to(device)
     diff_model.load_state_dict(torch.load("data/diffusion.pt"))
 
+    #GPT-2 Tokenizer and Model for perplexity scoring
+    gpt2Tokenizer = AutoTokenizer.from_pretrained("gpt2")
+    gpt2Model = AutoModelForCausalLM.from_pretrained("gpt2").to(device).eval()
+
     #run evals
-    evaluate(ar_model, diff_model, dataloader, device, temp=0.7, scale_factor=0, steps=1, numSamples=num_samples)
+    evaluate(ar_model, diff_model, dataloader, device, gpt2Tokenizer, gpt2Model, temp=0.7, scale_factor=0.08, steps=128, numSamples=num_samples)
 
 if __name__ == "__main__":
     main()
