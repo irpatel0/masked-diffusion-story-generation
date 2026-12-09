@@ -65,8 +65,10 @@ def generateWithAR(model, device, kw_tokens, temp, scale_factor):
     sentence = tokenizer.decode(generated_tokens)
     return sentence, len(generated_tokens)
 
-def generateWithDiff(model, device, kw_tokens, temp, steps):
+def generateWithDiff(model, device, kw_tokens, temp, steps, scale_factor):
     model.eval()
+
+    unused_kw = kw_tokens.copy()
 
     kw_tokens = kw_tokens.copy()
 
@@ -89,12 +91,23 @@ def generateWithDiff(model, device, kw_tokens, temp, steps):
             # Prevent model from predicting special tokens
             outputs[:, [MASK_ID, UNK_ID, SEP_ID]] = float("-inf")
 
+            still_masked = generated[0] == MASK_ID
+
+            # Remove keywords that have already been revealed from unused list
+            unused_kw = [kw for kw in unused_kw if not (kw in generated[0, PREFIX_LENGTH:])]
+
+            scaling = scale_factor * (1 - t_now) * (MAX_LENGTH - PREFIX_LENGTH)
+
+            for kw in unused_kw:
+                scores = outputs[:, kw].masked_fill(~still_masked, float("-inf"))
+                best = scores.argmax()
+                outputs[best, kw] += scaling
+
             # Get probabilities for each token
             probs = torch.softmax((outputs / temp), dim=-1)
             # Sample a token for each position
             sampled = torch.multinomial(probs, num_samples=1).squeeze(1)
 
-            still_masked = generated[0] == MASK_ID
             reveal_prob = (t_now - t_next) / t_now
             reveal = still_masked & (torch.rand(MAX_LENGTH, device=device) < reveal_prob)
 
@@ -154,7 +167,7 @@ def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, t
 
         #Diffusion Metrics
         start = time.perf_counter()
-        diffStory, numTokens = generateWithDiff(diffModel, device, keywordTokens, temp, steps)
+        diffStory, numTokens = generateWithDiff(diffModel, device, keywordTokens, temp, steps, scale_factor)
         diffTimes += time.perf_counter() - start
         diffTokens += numTokens
         diffKWsIncluded += countKeywords(keywordTokens, tokenizer.encode(diffStory))
