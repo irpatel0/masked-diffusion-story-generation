@@ -71,7 +71,6 @@ def generateWithDiff(model, device, kw_tokens, temp, steps, scale_factor):
     unused_kw = kw_tokens.copy()
 
     kw_tokens = kw_tokens.copy()
-
     kw_tokens.append(SEP_ID)
 
     with torch.no_grad():
@@ -91,6 +90,7 @@ def generateWithDiff(model, device, kw_tokens, temp, steps, scale_factor):
             # Prevent model from predicting special tokens
             outputs[:, [MASK_ID, UNK_ID, SEP_ID]] = float("-inf")
 
+            #logit biasing
             still_masked = generated[0] == MASK_ID
 
             # Remove keywords that have already been revealed from unused list

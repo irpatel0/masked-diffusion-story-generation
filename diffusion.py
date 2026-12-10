@@ -140,20 +140,23 @@ def train(model, dataloader, epochs, device):
     return model
 
 # Reverse process: start with a fully masked story and unmask it over a number of steps
-def generate(model, device, keywords, temp, steps):
+def generate(model, device, keywords, temp, scale_factor, steps):
     model.eval()
 
     kw_tokens = []
     for word in keywords:
         kw_tokens.append(tokenizer.encode(word)[0])
 
-    kw_tokens.append(SEP_ID)
+    unused_kw = kw_tokens.copy()
+
+    tokens = kw_tokens.copy()
+    tokens.append(SEP_ID)
 
     with torch.no_grad():
         # Start with fully masked story
         generated = torch.full((1, MAX_LENGTH), MASK_ID).to(device).long()
         # Except the prefix
-        generated[0, :PREFIX_LENGTH] = torch.tensor(kw_tokens).to(device)
+        generated[0, :PREFIX_LENGTH] = torch.tensor(tokens).to(device)
 
         for step in range(steps):
             # Percent of the story that should be revealed before this step
@@ -165,6 +168,19 @@ def generate(model, device, keywords, temp, steps):
 
             # Prevent model from predicting special tokens
             outputs[:, [MASK_ID, UNK_ID, SEP_ID]] = float("-inf")
+
+            #logit biasing
+            still_masked = generated[0] == MASK_ID
+
+            # Remove keywords that have already been revealed from unused list
+            unused_kw = [kw for kw in unused_kw if not (kw in generated[0, PREFIX_LENGTH:])]
+
+            scaling = scale_factor * (1 - t_now) * (MAX_LENGTH - PREFIX_LENGTH)
+
+            for kw in unused_kw:
+                scores = outputs[:, kw].masked_fill(~still_masked, float("-inf"))
+                best = scores.argmax()
+                outputs[best, kw] += scaling
 
             # Get probabilities for each token
             probs = torch.softmax((outputs / temp), dim=-1)
@@ -211,7 +227,7 @@ def main():
     #test model
     # model.load_state_dict(torch.load(data_dir / "diffusion.pt", map_location=device))
 
-    story = generate(model, device, ["jack", "forest", "cat"], temp=1, steps=64)
+    story = generate(model, device, ["jack", "forest", "cat"], temp=1, scale_factor=0.08, steps=64)
     print("\n" + story + "\n")
 
 
