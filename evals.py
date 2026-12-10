@@ -207,7 +207,7 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     #gather data
-    num_samples = 5
+    num_samples = 1000
 
     data_dir = Path(__file__).resolve().parent / "data"
     test_stories = np.load(data_dir / "validation_stories.npy", mmap_mode="r")[:num_samples]
