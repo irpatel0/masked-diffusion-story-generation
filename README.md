@@ -1,4 +1,4 @@
-# Diffusion language models for story generation
+# Diffusion Language Models for Story Generation
 
 This project analyzed whether a diffusion-style architecture can utilize
 conditioning words to generate stories that are comparable in coherence to standard unidirectional autoregressive models.
