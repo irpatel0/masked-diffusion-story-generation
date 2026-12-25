@@ -1,4 +1,2 @@
-/data
-/__pycache__
-/saved_tokenizer
-/data/saved_tokenizer
+data/
+__pycache__/

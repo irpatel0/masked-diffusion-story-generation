@@ -3,12 +3,13 @@ import numpy as np
 from pathlib import Path
 from tqdm import tqdm
 import time
+import argparse
 
 from torch.utils.data import DataLoader
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-from models import StoryTransformer, StoryDataset, tokenizer
-from models import PAD_ID, SEP_ID, EOS_ID, MASK_ID, UNK_ID, MAX_LENGTH, PREFIX_LENGTH
+from src.models import StoryTransformer, StoryDataset, tokenizer
+from src.models import PAD_ID, SEP_ID, EOS_ID, MASK_ID, UNK_ID, MAX_LENGTH, PREFIX_LENGTH
 
 def perplexityScore(story, gpt2Tokenizer, gpt2Model, device):
 
@@ -133,7 +134,7 @@ def countKeywords(keyword_tokens, story_tokens):
             words.remove(kw)
     return included
             
-def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, temp, scale_factor, steps, numSamples):
+def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, temp, bias_scale, steps, numSamples):
 
     arTimes = 0
     diffTimes = 0
@@ -159,7 +160,7 @@ def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, t
 
         #Autoregression Metrics
         start = time.perf_counter()
-        arstory, numTokens = generateWithAR(arModel, device, keywordTokens, temp, scale_factor)
+        arstory, numTokens = generateWithAR(arModel, device, keywordTokens, temp, bias_scale)
         arTimes += time.perf_counter() - start
         arTokens += numTokens
         arKWsIncluded += countKeywords(keywordTokens, tokenizer.encode(arstory))
@@ -167,7 +168,7 @@ def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, t
 
         #Diffusion Metrics
         start = time.perf_counter()
-        diffStory, numTokens = generateWithDiff(diffModel, device, keywordTokens, temp, steps, scale_factor)
+        diffStory, numTokens = generateWithDiff(diffModel, device, keywordTokens, temp, steps, bias_scale)
         diffTimes += time.perf_counter() - start
         diffTokens += numTokens
         diffKWsIncluded += countKeywords(keywordTokens, tokenizer.encode(diffStory))
@@ -203,35 +204,44 @@ def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, t
     
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--samples", type=int, default=1000)
+    parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--bias_scale", type=float, default=0.08)
+    parser.add_argument("--diffusion_steps", type=int, default=128)
+    args = parser.parse_args()
+    
     #set device
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     #gather data
-    num_samples = 1000
+    num_samples = args.samples
 
-    data_dir = Path(__file__).resolve().parent / "data"
+    data_dir = Path(__file__).resolve().parents[1] / "data"
     test_stories = np.load(data_dir / "validation_stories.npy", mmap_mode="r")[:num_samples]
     test_keywords = np.load(data_dir / "validation_keywords.npy", mmap_mode="r")[:num_samples]
 
     #Create dataset from stories and keywords
     dataset = StoryDataset(test_stories, test_keywords)
+    num_samples = len(dataset)
 
     #Create dataloader
     dataloader = DataLoader(dataset, batch_size=1, shuffle=False)
 
     #load models
     ar_model = StoryTransformer(len(tokenizer), causal=True).to(device)
-    ar_model.load_state_dict(torch.load("data/autoregressive.pt"))
+    ar_model.load_state_dict(torch.load(data_dir / "autoregressive.pt", map_location=device))
 
     diff_model = StoryTransformer(len(tokenizer), causal=False).to(device)
-    diff_model.load_state_dict(torch.load("data/diffusion.pt"))
+    diff_model.load_state_dict(torch.load(data_dir / "diffusion.pt", map_location=device))
 
     #GPT-2 Tokenizer and Model for perplexity scoring
     gpt2Tokenizer = AutoTokenizer.from_pretrained("gpt2")
     gpt2Model = AutoModelForCausalLM.from_pretrained("gpt2").to(device).eval()
 
     #run evals
-    evaluate(ar_model, diff_model, dataloader, device, gpt2Tokenizer, gpt2Model, temp=0.7, scale_factor=0.08, steps=128, numSamples=num_samples)
+    evaluate(ar_model, diff_model, dataloader, device, gpt2Tokenizer, gpt2Model, 
+             temp=args.temperature, bias_scale=args.bias_scale, steps=args.diffusion_steps, numSamples=num_samples)
 
 if __name__ == "__main__":
     main()

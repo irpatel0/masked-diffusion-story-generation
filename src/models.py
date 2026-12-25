@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import Dataset
 
-from tokenizer import Tokenizer
+from src.tokenizer import Tokenizer
 
 tokenizer = Tokenizer(load_existing=True)
 PAD_ID=tokenizer.PAD_ID

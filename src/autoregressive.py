@@ -7,8 +7,8 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from models import StoryTransformer, StoryDataset
-from models import PAD_ID, SEP_ID, EOS_ID, MAX_LENGTH, tokenizer
+from src.models import StoryTransformer, StoryDataset
+from src.models import PAD_ID, SEP_ID, EOS_ID, MAX_LENGTH, tokenizer
 
 
 def generateBatch(batch):
@@ -53,8 +53,6 @@ def train(model, dataloader, epochs, device):
 
         print(f"Epoch [{epoch + 1}/{epochs}] | Loss: {(epochLoss / len(dataloader)):.4f}")
 
-    torch.save(model.state_dict(), "data/autoregressive.pt")
-
     return model
 
 def eval(model, dataloader, device):
@@ -76,7 +74,7 @@ def eval(model, dataloader, device):
         evalLoss += loss.item()
     print(f"Loss: {(evalLoss / len(dataloader)):.4f}")
 
-def generate(model, device, keywords, temp, scale_factor):
+def generate(model, device, keywords, temp, bias_scaling):
     model.eval()
 
     #Take in the raw words and turn them into tokens
@@ -106,7 +104,7 @@ def generate(model, device, keywords, temp, scale_factor):
 
             #sample token and increase scaling
             next_token = torch.multinomial(probs, num_samples=1)
-            scaling += scale_factor
+            scaling += bias_scaling
 
             #Remove the kw token from the boosting list if it gets used
             if(next_token.item() in kw_tokens):
@@ -122,42 +120,3 @@ def generate(model, device, keywords, temp, scale_factor):
     generated_tokens = generated[0, 4:].tolist()
     sentence = tokenizer.decode(generated_tokens)
     return sentence
-
-def main():
-    #set device
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-
-    #gather data
-    data_dir = Path(__file__).resolve().parent / "data"
-    train_stories = np.load(data_dir / "train_stories.npy", mmap_mode="r")
-    train_keywords = np.load(data_dir / "train_keywords.npy", mmap_mode="r")
-    test_stories = np.load(data_dir / "validation_stories.npy", mmap_mode="r")
-    test_keywords = np.load(data_dir / "validation_keywords.npy", mmap_mode="r")
-
-    #Create dataset from stories and keywords
-    train_dataset = StoryDataset(train_stories, train_keywords)
-    test_dataset = StoryDataset(test_stories, test_keywords)
-
-    #Create dataloaders
-    train_dataloader = DataLoader(train_dataset, batch_size=32, shuffle=True, collate_fn=generateBatch)
-    test_dataloader = DataLoader(test_dataset, batch_size=32, shuffle=True, collate_fn=generateBatch)
-
-    model = StoryTransformer(vocabSize=len(tokenizer), causal=True).to(device)
-
-    # train model
-    model = train(model, train_dataloader, epochs=3, device=device)
-
-    # eval model & num params
-    model.load_state_dict(torch.load("data/autoregressive.pt"))
-    eval(model, test_dataloader, device=device)
-    total_params = sum(p.numel() for p in model.parameters())
-    print(f"Total parameters: {total_params}")
-
-    #use model
-    model.load_state_dict(torch.load("data/autoregressive.pt"))
-    story = generate(model, device, keywords=["park", "monkey", "apple"], temp=0.7, scale_factor=0.08)
-    print("\n" + story + "\n")
-
-
-if __name__ == "__main__":
-    main()

@@ -2,12 +2,10 @@ from huggingface_hub import hf_hub_download
 from pathlib import Path
 from tqdm import tqdm
 
-from createDataset import DATASET_ID, SOURCE_FILES, END_OF_TEXT, parse_entry
-from tokenizer import Tokenizer
+from scripts.createDataset import DATASET_ID, SOURCE_FILES, END_OF_TEXT, parse_entry
+from src.tokenizer import Tokenizer
 
-TOKEN_CAP = 8000
-
-def main():
+def main(token_cap):
 
     #Dataset 
     source_path = hf_hub_download(DATASET_ID, SOURCE_FILES["train"], repo_type="dataset")
@@ -19,9 +17,6 @@ def main():
         keywords, story = parse_entry(entry)
         tokenizer.update(story)
 
-    tokenizer.filter(TOKEN_CAP)
+    tokenizer.filter(token_cap)
     tokenizer.save()
     print("tokenizer")
-
-if __name__ == "__main__":
-    main()

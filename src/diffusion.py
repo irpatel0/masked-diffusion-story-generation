@@ -7,8 +7,8 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from models import StoryTransformer, StoryDataset
-from models import PAD_ID, UNK_ID, SEP_ID, EOS_ID, MASK_ID, MAX_LENGTH, PREFIX_LENGTH, tokenizer
+from src.models import StoryTransformer, StoryDataset
+from src.models import PAD_ID, UNK_ID, SEP_ID, EOS_ID, MASK_ID, MAX_LENGTH, PREFIX_LENGTH, tokenizer
 
 
 def generateBatch(batch):
@@ -72,7 +72,7 @@ def train(model, dataloader, epochs, device):
     return model
 
 # Reverse process: start with a fully masked story and unmask it over a number of steps
-def generate(model, device, keywords, temp, scale_factor, steps):
+def generate(model, device, keywords, temp, bias_scaling, steps):
     model.eval()
 
     kw_tokens = []
@@ -107,7 +107,7 @@ def generate(model, device, keywords, temp, scale_factor, steps):
             # Remove keywords that have already been revealed from unused list
             unused_kw = [kw for kw in unused_kw if not (kw in generated[0, PREFIX_LENGTH:])]
 
-            scaling = scale_factor * (1 - t_now) * (MAX_LENGTH - PREFIX_LENGTH)
+            scaling = bias_scaling * (1 - t_now) * (MAX_LENGTH - PREFIX_LENGTH)
 
             for kw in unused_kw:
                 scores = outputs[:, kw].masked_fill(~still_masked, float("-inf"))
@@ -134,33 +134,3 @@ def generate(model, device, keywords, temp, scale_factor, steps):
     generated_tokens = [token for token in generated_tokens if token != PAD_ID]
     sentence = tokenizer.decode(generated_tokens)
     return sentence
-
-def main():
-    #set device
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-
-    #gather data
-    data_dir = Path(__file__).resolve().parent / "data"
-    train_stories = np.load(data_dir / "train_stories.npy", mmap_mode="r")
-    train_keywords = np.load(data_dir / "train_keywords.npy", mmap_mode="r")
-
-    #Create dataset from stories and keywords
-    dataset = StoryDataset(train_stories, train_keywords)
-
-    #Create dataloader
-    dataloader = DataLoader(dataset, batch_size=32, shuffle=True, collate_fn=generateBatch)
-
-    model = StoryTransformer(vocabSize=len(tokenizer), causal=False).to(device)
-
-    #train model
-    model = train(model, dataloader, epochs=3, device=device)
-    torch.save(model.state_dict(), data_dir / "diffusion.pt")
-
-    #test model
-    model.load_state_dict(torch.load(data_dir / "diffusion.pt", map_location=device))
-    story = generate(model, device, ["park", "monkey", "apple"], temp=0.7, scale_factor=0.08, steps=128)
-    print("\n" + story + "\n")
-
-
-if __name__ == "__main__":
-    main()

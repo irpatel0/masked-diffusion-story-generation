@@ -5,7 +5,7 @@ import numpy as np
 from huggingface_hub import hf_hub_download
 from tqdm import tqdm
 
-from tokenizer import Tokenizer
+from src.tokenizer import Tokenizer
 
 
 DATASET_ID = "roneneldan/TinyStoriesInstruct"
@@ -125,8 +125,9 @@ def main():
     #Dataset and tokenizer 
     tokenizer = Tokenizer()
     
-    save_path = Path(__file__).resolve().parent / "data"
+    save_path = Path(__file__).resolve().parents[1] / "data"
     save_path.mkdir(parents=True, exist_ok=True)
+
 
     #Build one dataset per split (train and validation)
     for split, filename in SOURCE_FILES.items():
@@ -142,7 +143,6 @@ def main():
         np.save(save_path / f"{split}_stories.npy", t_stories)
         np.save(save_path / f"{split}_keywords.npy", np.asarray(t_keywords, dtype=np.uint16).reshape(-1, 3))
         print(f"Saved {len(t_stories):,} pairs to data/{split}_*.npy")
-
 
 if __name__ == "__main__":
     main()

@@ -18,7 +18,7 @@ class Tokenizer:
 
     def __init__(self, load_existing=True):
     
-        self._vocab_path = Path(__file__).resolve().parent / "data" / "saved_tokenizer"
+        self._vocab_path = Path(__file__).resolve().parents[1] / "data" / "saved_tokenizer"
         self.pad_id = self.PAD_ID
         self.unk_id = self.UNK_ID
         self.sep_id = self.SEP_ID
