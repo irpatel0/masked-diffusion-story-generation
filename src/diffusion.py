@@ -1,14 +1,9 @@
-from pathlib import Path
-import numpy as np
-
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from src.models import StoryTransformer, StoryDataset
-from src.models import PAD_ID, UNK_ID, SEP_ID, EOS_ID, MASK_ID, MAX_LENGTH, PREFIX_LENGTH, tokenizer
+from src.models import PAD_ID, UNK_ID, SEP_ID, EOS_ID, MASK_ID, MAX_LENGTH, PREFIX_LENGTH
 
 
 def generateBatch(batch):
@@ -72,12 +67,8 @@ def train(model, dataloader, epochs, device):
     return model
 
 # Reverse process: start with a fully masked story and unmask it over a number of steps
-def generate(model, device, keywords, temp, bias_scaling, steps):
+def generate_tokens(model, device, kw_tokens, temp, bias_scaling, steps, generator=None):
     model.eval()
-
-    kw_tokens = []
-    for word in keywords:
-        kw_tokens.append(tokenizer.encode(word)[0])
 
     unused_kw = kw_tokens.copy()
 
@@ -117,11 +108,11 @@ def generate(model, device, keywords, temp, bias_scaling, steps):
             # Get probabilities for each token
             probs = torch.softmax((outputs / temp), dim=-1)
             # Sample a token for each position
-            sampled = torch.multinomial(probs, num_samples=1).squeeze(1)
+            sampled = torch.multinomial(probs, num_samples=1, generator=generator).squeeze(1)
 
             still_masked = generated[0] == MASK_ID
             reveal_prob = (t_now - t_next) / t_now
-            reveal = still_masked & (torch.rand(MAX_LENGTH, device=device) < reveal_prob)
+            reveal = still_masked & (torch.rand(MAX_LENGTH, device=device, generator=generator) < reveal_prob)
 
             generated[0, reveal] = sampled[reveal]
 
@@ -132,5 +123,4 @@ def generate(model, device, keywords, temp, bias_scaling, steps):
         generated_tokens = generated_tokens[:generated_tokens.index(EOS_ID)]
     # remove any remaining [PAD] tokens
     generated_tokens = [token for token in generated_tokens if token != PAD_ID]
-    sentence = tokenizer.decode(generated_tokens)
-    return sentence
+    return generated_tokens

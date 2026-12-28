@@ -2,7 +2,8 @@ import numpy as np
 import torch
 import argparse
 from pathlib import Path
-from src.models import StoryDataset, StoryTransformer, tokenizer
+from src.models import StoryDataset, StoryTransformer
+from src.tokenizer import Tokenizer
 from torch.utils.data import DataLoader
 
 def main():
@@ -30,6 +31,7 @@ def main():
         from src.autoregressive import generateBatch, train
         checkpoint = "autoregressive.pt"
 
+    tokenizer = Tokenizer()
     model = StoryTransformer(
         vocabSize=len(tokenizer),
         causal=args.model == "ar"

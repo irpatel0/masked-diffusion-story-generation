@@ -1,14 +1,9 @@
-from pathlib import Path
-import numpy as np
-
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from src.models import StoryTransformer, StoryDataset
-from src.models import PAD_ID, SEP_ID, EOS_ID, MAX_LENGTH, tokenizer
+from src.models import PAD_ID, SEP_ID, EOS_ID, MAX_LENGTH
 
 
 def generateBatch(batch):
@@ -74,13 +69,8 @@ def eval(model, dataloader, device):
         evalLoss += loss.item()
     print(f"Loss: {(evalLoss / len(dataloader)):.4f}")
 
-def generate(model, device, keywords, temp, bias_scaling):
+def generate_tokens(model, device, kw_tokens, temp, bias_scaling, generator=None):
     model.eval()
-
-    #Take in the raw words and turn them into tokens
-    kw_tokens = []
-    for word in keywords:
-        kw_tokens.append(tokenizer.encode(word)[0])
 
     #Add in the seperator token
     tokens = kw_tokens.copy()
@@ -103,7 +93,7 @@ def generate(model, device, keywords, temp, bias_scaling):
             probs = torch.softmax((logits / temp), dim=-1)
 
             #sample token and increase scaling
-            next_token = torch.multinomial(probs, num_samples=1)
+            next_token = torch.multinomial(probs, num_samples=1, generator=generator)
             scaling += bias_scaling
 
             #Remove the kw token from the boosting list if it gets used
@@ -118,5 +108,4 @@ def generate(model, device, keywords, temp, bias_scaling):
             generated = torch.cat((generated, next_token.view(1, 1)), dim=1)
 
     generated_tokens = generated[0, 4:].tolist()
-    sentence = tokenizer.decode(generated_tokens)
-    return sentence
+    return generated_tokens

@@ -7,12 +7,11 @@ from torch.utils.data import Dataset
 
 from src.tokenizer import Tokenizer
 
-tokenizer = Tokenizer(load_existing=True)
-PAD_ID=tokenizer.PAD_ID
-UNK_ID=tokenizer.UNK_ID
-SEP_ID=tokenizer.SEP_ID
-EOS_ID=tokenizer.EOS_ID
-MASK_ID=tokenizer.MASK_ID
+PAD_ID = Tokenizer.PAD_ID
+UNK_ID = Tokenizer.UNK_ID
+SEP_ID = Tokenizer.SEP_ID
+EOS_ID = Tokenizer.EOS_ID
+MASK_ID = Tokenizer.MASK_ID
 
 MAX_LENGTH = 264
 PREFIX_LENGTH = 4 # 3 keywords + 1 separator

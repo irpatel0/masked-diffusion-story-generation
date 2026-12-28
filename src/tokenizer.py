@@ -16,9 +16,11 @@ class Tokenizer:
     MASK_TOKEN = "[MASK]"
 
 
-    def __init__(self, load_existing=True):
+    def __init__(self, load_existing=True, vocab_path=None):
     
-        self._vocab_path = Path(__file__).resolve().parents[1] / "data" / "saved_tokenizer"
+        if vocab_path is None:
+            vocab_path = Path(__file__).resolve().parents[1] / "data" / "saved_tokenizer"
+        self._vocab_path = Path(vocab_path)
         self.pad_id = self.PAD_ID
         self.unk_id = self.UNK_ID
         self.sep_id = self.SEP_ID
