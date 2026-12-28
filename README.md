@@ -111,6 +111,15 @@ python -m scripts.evaluate --samples 10 --diffusion_steps 32
 python -m scripts.evaluate --samples 10 --diffusion_steps 32 --bias_scale 0
 ```
 
+## Tests
+
+Run the following to perform testing
+
+```bash
+python -m pytest
+```
+
+
 ## Code guide
 
 | Location | Purpose |

@@ -8,13 +8,15 @@ from src.models import PREFIX_LENGTH
 
 
 def generate_story(model, keywords, temperature=0.7, bias_scaling=0.08, steps=128, seed=None):
-    if len(keywords) != 3:
+    if isinstance(keywords, str) or len(keywords) != PREFIX_LENGTH - 1:
         raise ValueError("Provide exactly three keywords")
 
     #turn raw strings into token IDs
     tokens = []
     for word in keywords:
-        token = model.tokenizer.encode(word)
+        token = model.tokenizer.encode(word) if isinstance(word, str) else []
+        if len(token) != 1:
+            raise ValueError(f"Expected one token per keyword, got {word!r}")
         if token[0] == model.tokenizer.UNK_ID:
             raise ValueError(f"Received a keyword not in vocab: {word!r}")
         tokens.append(token[0])
@@ -25,11 +27,13 @@ def generate_story(model, keywords, temperature=0.7, bias_scaling=0.08, steps=12
 def generate_from_tokens(model, keyword_tokens, temperature=0.7, bias_scaling=0.08, steps=128, seed=None):
 
     #checks for valid args
-    if len(keyword_tokens) != 3:
+    if len(keyword_tokens) != PREFIX_LENGTH - 1:
         raise ValueError("Provide exactly three keyword tokens")
-    if temperature <= 0:
+    if not math.isfinite(temperature) or temperature <= 0:
         raise ValueError("Temperature must be finite and positive")
-    if not model.causal and steps < 1:
+    if not math.isfinite(bias_scaling):
+        raise ValueError("Bias scaling must be finite")
+    if not model.causal and (type(steps) is not int or steps < 1):
         raise ValueError("Diffusion steps must be a positive integer")
 
     #set device
