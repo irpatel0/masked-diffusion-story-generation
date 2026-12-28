@@ -28,14 +28,12 @@ On macOS or Linux, activate the environment with `source .venv/bin/activate`. Ru
 
 ## Generate a story
 
-You can try both pretrained models without preparing the dataset or training either model. Choose three words that each encode to one known vocabulary token.
+You can try both pretrained models without preparing the dataset or training either model. Choose three words that each encode to one known vocabulary token. The default command uses 128 diffusion steps.
 
 ```bash
-python -m scripts.generate --model ar --keywords rocket moon friendly --seed 42
-python -m scripts.generate --model diffusion --keywords rocket moon friendly --steps 32 --seed 42
+python -m scripts.generate --model ar --keywords rocket moon friendly
+python -m scripts.generate --model diffusion --keywords rocket moon friendly
 ```
-
-The second command uses 32 diffusion steps to match the demonstration. The default is 128. Omit `--seed` to sample a new story on each run.
 
 By default, `scripts.generate` downloads the selected model's Safetensors weights and shared vocabulary from the Hugging Face revision pinned in [src/model_loader.py](src/model_loader.py). Subsequent runs reuse the Hugging Face cache. Once both files are cached, set `HF_HUB_OFFLINE=1` to run without contacting the Hub.
 
@@ -96,10 +94,10 @@ All paths below are relative to the repository root.
 | --- | --- |
 | `scripts.prepare_data` | `--vocab_size 8000` |
 | `scripts.train` | `--model diffusion` or `--model ar`, `--epochs 3`, `--batch_size 32` |
-| `scripts.evaluate` | `--samples 1000`, `--temperature 0.7`, `--bias_scale 0.08`, `--diffusion_steps 128` |
+| `scripts.evaluate` | `--samples 1000`, `--temperature 0.7`, `--bias_scaling 0.08`, `--diffusion_steps 128` |
 | `scripts.generate` | `--keywords` requires three words. Defaults are `--model diffusion`, `--temperature 0.7`, `--bias_scaling 0.08` and `--steps 128`. Use `--model ar` for autoregressive generation, `--local` for a locally trained checkpoint and `--seed` to set the sampling seed. |
 
-The step count affects only diffusion. To disable keyword bias, use `--bias_scale 0` during evaluation or `--bias_scaling 0` during generation.
+The step count affects only diffusion. To disable keyword bias, use `--bias_scaling 0` during evaluation or generation.
 
 ### Compare the models
 
@@ -109,7 +107,7 @@ To compare ten prompts at 32 diffusion steps, run once with keyword biasing enab
 
 ```bash
 python -m scripts.evaluate --samples 10 --diffusion_steps 32
-python -m scripts.evaluate --samples 10 --diffusion_steps 32 --bias_scale 0
+python -m scripts.evaluate --samples 10 --diffusion_steps 32 --bias_scaling 0
 ```
 
 ## Tests

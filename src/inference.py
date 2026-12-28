@@ -14,7 +14,7 @@ def generate_story(model, keywords, temperature=0.7, bias_scaling=0.08, steps=12
     #turn raw strings into token IDs
     tokens = []
     for word in keywords:
-        token = model.tokenizer.encode(word) if isinstance(word, str) else []
+        token = model.tokenizer.encode(word)
         if len(token) != 1:
             raise ValueError(f"Expected one token per keyword, got {word!r}")
         if token[0] == model.tokenizer.UNK_ID:

@@ -106,7 +106,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--samples", type=int, default=1000)
     parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--bias_scale", type=float, default=0.08)
+    parser.add_argument("--bias_scaling", type=float, default=0.08)
     parser.add_argument("--diffusion_steps", type=int, default=128)
     args = parser.parse_args()
     
@@ -137,7 +137,7 @@ def main():
 
     #run evals
     evaluate(ar_model, diff_model, dataloader, device, gpt2Tokenizer, gpt2Model, 
-             temp=args.temperature, bias_scale=args.bias_scale, steps=args.diffusion_steps, numSamples=num_samples)
+             temp=args.temperature, bias_scale=args.bias_scaling, steps=args.diffusion_steps, numSamples=num_samples)
 
 if __name__ == "__main__":
     main()
