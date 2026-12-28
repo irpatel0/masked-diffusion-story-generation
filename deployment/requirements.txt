@@ -1,0 +1,6 @@
+spaces
+torch==2.13.0
+numpy>=1.26
+tqdm>=4.66
+huggingface-hub>=1.16.0,<2.0
+safetensors>=0.5

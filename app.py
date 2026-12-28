@@ -1,10 +1,14 @@
+import spaces
 import gradio as gr
 from src.inference import generate_story
 from src.model_loader import load_model
 
+
+
 ar_model = load_model("ar")
 diff_model = load_model("diffusion")
 
+@spaces.GPU
 def generate(kw1, kw2, kw3, temp, bias_scaling, steps):
 
     keywords = [kw1, kw2, kw3]
