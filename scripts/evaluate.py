@@ -128,8 +128,8 @@ def main():
     dataloader = DataLoader(dataset, batch_size=1, shuffle=False)
 
     #load models
-    ar_model = load_model("ar", device)
-    diff_model = load_model("diffusion", device)
+    ar_model = load_model("ar", device, local=True)
+    diff_model = load_model("diffusion", device, local=True)
 
     #GPT-2 Tokenizer and Model for perplexity scoring
     gpt2Tokenizer = AutoTokenizer.from_pretrained("gpt2")

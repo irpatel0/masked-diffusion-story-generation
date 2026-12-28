@@ -11,10 +11,11 @@ def main():
     parser.add_argument("--bias_scaling", type=float, default=0.08)
     parser.add_argument("--steps", type=int, default=128)
     parser.add_argument("--model", choices=["ar", "diffusion"], default="diffusion")
+    parser.add_argument("--local", action="store_true")
     parser.add_argument("--seed", type=int)
     args = parser.parse_args()
 
-    model = load_model(args.model)
+    model = load_model(args.model, local=args.local)
     try:
         result = generate_story(
             model, args.keywords, temperature=args.temperature,
