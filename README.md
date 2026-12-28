@@ -1,4 +1,5 @@
 # Diffusion Language Models for Story Generation
+[![Run Pytest](https://github.com/irpatel0/masked-diffusion-story-generation/actions/workflows/tests.yaml/badge.svg)](https://github.com/irpatel0/masked-diffusion-story-generation/actions/workflows/tests.yaml)
 
 This project analyzed whether a diffusion-style architecture can utilize
 conditioning words to generate stories that are comparable in coherence to standard unidirectional autoregressive models.
