@@ -61,6 +61,8 @@ With keyword biasing, both autoregression and diffusion used **over 99% of reque
 | Diffusion (128 steps) | 100.00% | 123.72 | 22.2 | 0.31 |
 | Diffusion (256 steps) | 99.93% | 124.46 | 21.8 | 0.62 |
 
+Without logit biasing, reducing the number of diffusion steps from 256 to 128 decreased average generation time from 0.54 to 0.28 seconds per story, a 48% reduction, while increasing GPT-2 perplexity from 20.6 to 20.9. The table above reports results with logit biasing enabled.
+
 Evaluations used keyword biasing, a temperature of 0.7 and the same 1,000 validation prompts for both autoregression and diffusion. Keyword usage counts matched words across all prompts. GPT-2 perplexity measures how predictable the text is to a reference model. It doesn't measure whether a plot makes sense.
 
 **Impact of keyword biasing:** With bias disabled, autoregressive keyword usage fell to 82.10% and 32-step diffusion fell to 80.77%.
