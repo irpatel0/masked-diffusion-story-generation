@@ -46,6 +46,8 @@ def story_panel(title, description, pattern, result=None, keywords=None):
             text = escape(match.group())
             return f"<mark>{text}</mark>" if next(ids) in keywords else text
 
+        body = tokenizer.WORD_OR_SYMBOL.sub(highlight, story)
+
     return f"""
     <section class="story">
         <h2>{title}</h2>
