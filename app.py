@@ -40,8 +40,6 @@ def story_panel(title, description, pattern, result=None, keywords=None, duratio
         elapsed = f'{result["generation_time"]:.2f} s'
         length = result["token_count"]
 
-        # Match whole tokens using the training tokenizer, preserving spaces and punctuation.
-        # AR emits one token per step. Diffusion can reveal many positions at once.
         if duration:
             if reveal_steps is None:
                 steps = len(words)
@@ -87,8 +85,8 @@ def generation_controls(busy):
 
 def generate(kw1, kw2, kw3, temp, bias_scaling, steps, live=True):
     try:
-        tokens = encode_keywords(tokenizer, [kw1, kw2, kw3])
-        ar, diff, reveal_steps = generate_both(tokens, temp, bias_scaling, steps, live)
+        keywords = encode_keywords(tokenizer, [kw1, kw2, kw3])
+        ar, diff, reveal_steps = generate_both(keywords, temp, bias_scaling, steps, live)
     except ValueError as e:
         raise gr.Error(str(e)) from e
 
@@ -96,8 +94,8 @@ def generate(kw1, kw2, kw3, temp, bias_scaling, steps, live=True):
     longest = max(ar["generation_time"], diff["generation_time"])
     scale = 6 / longest if live and longest else 0
     return (
-        story_panel(*ar_panel, ar, tokens, ar["generation_time"] * scale),
-        story_panel(*diff_panel, diff, tokens, diff["generation_time"] * scale, reveal_steps, steps),
+        story_panel(*ar_panel, ar, keywords, ar["generation_time"] * scale),
+        story_panel(*diff_panel, diff, keywords, diff["generation_time"] * scale, reveal_steps, steps),
     )
 
 

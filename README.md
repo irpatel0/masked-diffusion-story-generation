@@ -1,16 +1,17 @@
 # Diffusion Language Models for Story Generation
-[![Run Pytest](https://github.com/irpatel0/masked-diffusion-story-generation/actions/workflows/tests.yaml/badge.svg)](https://github.com/irpatel0/masked-diffusion-story-generation/actions/workflows/tests.yaml)
+[![CI/CD](https://github.com/irpatel0/masked-diffusion-story-generation/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/irpatel0/masked-diffusion-story-generation/actions/workflows/ci-cd.yaml)
 
 This project analyzed whether a diffusion-style architecture can utilize
 conditioning words to generate stories that are comparable in coherence to standard unidirectional autoregressive models.
 
 We trained two 33.4-million-parameter Transformers from scratch on [TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct). Each model receives three keywords and generates a short story.
 
+[**Try the app on Hugging Face Spaces**](https://huggingface.co/spaces/irpatel0/masked-diffusion-story-generation) | [Pretrained models](https://huggingface.co/irpatel0/masked-diffusion-story-generation) | [Full report](docs/Diffusion%20Language%20Models%20for%20Story%20Generation.pdf)
+
 ![Autoregressive decoding builds a story from left to right while masked diffusion reveals words throughout the story. Both receive rocket, moon and friendly.](media/generation.gif)
 
 *The recording shows slowed-down generation, with the diffusion model using 32 steps. Orange words are the user-requested keywords.*
 
-[Generate a story](#generate-a-story) | [Pretrained models on Hugging Face](https://huggingface.co/irpatel0/masked-diffusion-story-generation) | [Run the training pipeline](#run-the-pipeline) | [Full report](docs/Diffusion%20Language%20Models%20for%20Story%20Generation.pdf)
 
 ## Setup
 
@@ -25,6 +26,14 @@ python -m pip install -r requirements.txt
 ```
 
 On macOS or Linux, activate the environment with `source .venv/bin/activate`. Run the remaining commands from the repository root.
+
+## Run the app locally
+
+Run the following from the repository root and open the local URL printed by Gradio (usually `http://127.0.0.1:7860/`).
+
+```bash
+python app.py
+```
 
 ## Generate a story
 
@@ -110,25 +119,27 @@ python -m scripts.evaluate --samples 10 --diffusion_steps 32
 python -m scripts.evaluate --samples 10 --diffusion_steps 32 --bias_scaling 0
 ```
 
-## Tests
+## Tests and deployment
 
-Run the following to perform testing
+Run the tests locally with pytest.
 
 ```bash
 python -m pytest
 ```
 
+The [GitHub Actions workflow](.github/workflows/ci-cd.yaml) runs pytest on pushes and pull requests to `master`. After tests pass on a push to `master`, the app, stylesheet, Python modules in `src/` and [Space configuration and dependencies](deployment/) are pushed to Hugging Face Spaces.
 
 ## Code guide
 
 | Location | Purpose |
 | --- | --- |
+| [app.py](app.py) and [app.css](app.css) | Gradio interface, side-by-side generation, keyword highlighting and animated playback |
 | [scripts/prepare_data.py](scripts/prepare_data.py) | Runs [vocabulary building](scripts/buildTokenizer.py) and [dataset encoding](scripts/createDataset.py) |
 | [scripts/train.py](scripts/train.py) | Trains the selected model and saves its checkpoint |
 | [scripts/evaluate.py](scripts/evaluate.py) | Compares both models and scores stories with GPT-2 |
 | [scripts/generate.py](scripts/generate.py) | Generates a story from three keywords |
 | [src/model_loader.py](src/model_loader.py) | Loads pretrained or local weights and the matching vocabulary |
-| [src/inference.py](src/inference.py) | Shares sampling and token counting between generation and evaluation |
+| [src/inference.py](src/inference.py) | Keyword validation, sampling, generation timing and keyword usage for the app and scripts |
 | [src/models.py](src/models.py) | Shared Transformer, positional encoding and story dataset |
 | [src/tokenizer.py](src/tokenizer.py) | Vocabulary, encoding and decoding |
 | [src/autoregressive.py](src/autoregressive.py) and [src/diffusion.py](src/diffusion.py) | Model-specific batching, training and sampling |
