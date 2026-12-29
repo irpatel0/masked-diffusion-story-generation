@@ -139,6 +139,25 @@
     min-width: fit-content !important;
 }
 #prompts button:hover { border-color: #5277d9; }
+#prompts #random-prompt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: #294ca9;
+    background: #345bc114;
+    border-color: #5277d966;
+    font-weight: 600;
+}
+.dark #prompts #random-prompt { color: #b6ccff; }
+#prompts #random-prompt:hover:not(:disabled) { background: #5277d929; border-color: #5277d9; }
+#random-prompt::before {
+    content: "";
+    width: 15px;
+    height: 15px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-3-3 3 3-3 3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 #generate { background: #345bc1; color: white; border: none; border-radius: 12px; min-height: 48px; font-size: 16px; }
 #generate:hover { background: #294ca9; }
 @media (min-width: 681px) and (max-height: 950px) {

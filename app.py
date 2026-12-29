@@ -1,5 +1,6 @@
 from html import escape
 from pathlib import Path
+from random import sample
 
 import spaces
 import gradio as gr
@@ -11,6 +12,8 @@ from src.model_loader import load_model
 ar_model = load_model("ar")
 diff_model = load_model("diffusion")
 tokenizer = ar_model.tokenizer
+prompt_words = [tokenizer.decode([i]) for i in range(len(tokenizer))]
+prompt_words = [word for word in prompt_words if word.isalpha()]
 examples = [
     ["rocket", "moon", "friendly"],
     ["park", "monkey", "apple"],
@@ -18,13 +21,15 @@ examples = [
 ]
 
 
-@spaces.GPU
+@spaces.GPU(duration=5)
 def generate_both(tokens, temp, bias_scaling, steps, live):
     ar = generate_from_tokens(ar_model, tokens, temp, bias_scaling)
     reveal_steps = [] if live else None
     diff = generate_from_tokens(diff_model, tokens, temp, bias_scaling, steps, reveal_steps=reveal_steps)
     return ar, diff, reveal_steps
 
+def sample_random_words():
+    return sample(prompt_words, 3)
 
 def story_panel(title, description, pattern, result=None, keywords=None, duration=0, reveal_steps=None, steps=None):
     if result is None:
@@ -136,6 +141,10 @@ with gr.Blocks(title="Story Generation", fill_width=True) as demo:
             presets.append(preset)
             preset.click(lambda words=prompt: (*words, *empty_stories), inputs=[],
                          outputs=[*keywords, *stories], queue=False, show_progress="hidden")
+        shuffle = gr.Button("Random", elem_id="random-prompt", size="sm", min_width=0, scale=0)
+        presets.append(shuffle)
+        shuffle.click(fn=sample_random_words, inputs=[], outputs=keywords,
+                      queue=False, show_progress="hidden")
 
     generate_btn = gr.Button("Generate stories", variant="primary", elem_id="generate")
 
