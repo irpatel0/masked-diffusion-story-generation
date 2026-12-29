@@ -19,6 +19,8 @@ examples = [
     ["park", "monkey", "apple"],
     ["dog", "ball", "happy"],
 ]
+example_words = [word for prompt in examples for word in prompt]
+keyword_choices = list(dict.fromkeys(example_words + prompt_words))
 
 
 @spaces.GPU(duration=5)
@@ -113,7 +115,7 @@ with gr.Blocks(title="Story Generation", fill_width=True) as demo:
             <a href="https://huggingface.co/irpatel0/masked-diffusion-story-generation" target="_blank" rel="noopener">Models ↗</a>
             <a href="https://github.com/irpatel0/masked-diffusion-story-generation/blob/master/docs/Diffusion%20Language%20Models%20for%20Story%20Generation.pdf" target="_blank" rel="noopener">Report ↗</a>
         </nav>
-        <p>Give both models the same three words and compare their stories.</p>
+        <p>Type to search, then select three words to compare both models' stories.</p>
     </header>
     """, apply_default_css=False)
 
@@ -124,9 +126,13 @@ with gr.Blocks(title="Story Generation", fill_width=True) as demo:
             diff_story = gr.HTML(empty_stories[1], apply_default_css=False)
     stories = [ar_story, diff_story]
 
-    with gr.Row():
+    with gr.Row(elem_id="keywords"):
         keywords = [
-            gr.Textbox(label=f"Keyword {i}", value=word, min_width=80)
+            gr.Dropdown(
+                choices=keyword_choices, value=word, label=f"Keyword {i}",
+                filterable=True, allow_custom_value=False, num_choices_shown=5,
+                min_width=180,
+            )
             for i, word in enumerate(examples[0], 1)
         ]
 
@@ -173,6 +179,16 @@ with gr.Blocks(title="Story Generation", fill_width=True) as demo:
     )
     for finish in (run.success, run.failure):
         finish(lambda: generation_controls(False), outputs=controls, queue=False, show_progress="hidden")
+
+    #scroll to the ar story if the generation is successful.
+    run.success(fn=None, js="""() => {
+        if (!matchMedia("(max-width: 680px)").matches) return;
+        const first = document.querySelector(".ar-panel .story");
+        if (first && first.getBoundingClientRect().top < 0) {
+            const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            first.scrollIntoView({block: "start", behavior: reduced ? "instant" : "smooth"});
+        }
+    }""")
 
 if __name__ == "__main__":
     theme = gr.themes.Base(primary_hue="blue", neutral_hue="slate", font=["Arial", "sans-serif"])

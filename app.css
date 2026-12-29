@@ -126,6 +126,11 @@
 }
 .story dt { font-size: 13px; color: var(--muted); }
 .story dd { font-size: 16px; font-weight: 600; color: var(--ink); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+/* Keep five rows. If keyboard navigation goes farther, show the active match in row five. */
+#keywords [role="listbox"] { overflow: clip; height: auto !important; }
+#keywords [role="listbox"] > [role="presentation"],
+#keywords [role="option"]:nth-child(n+6):not(.active),
+#keywords [role="option"]:nth-child(5):has(~ .active) { display: none; }
 #prompts { align-items: center; gap: 8px; }
 #examples-label { flex: 0 0 110px !important; min-width: 110px !important; }
 #prompts p { color: var(--muted); font-size: 14px; }
