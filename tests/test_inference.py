@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from src.inference import generate_from_tokens, generate_story
+from src.inference import countKeywords, generate_from_tokens, generate_story
 from src.tokenizer import Tokenizer
 
 
@@ -24,6 +24,14 @@ def model():
 def test_invalid_keywords(model, keywords):
     with pytest.raises(ValueError, match="keyword"):
         generate_story(model, keywords)
+
+
+def test_keyword_usage(model):
+    tokenizer = model.tokenizer
+    requested = tokenizer.encode("moon rocket moon")
+    assert countKeywords(requested, tokenizer.encode("Moonlight rocket rocket")) == 1
+    assert countKeywords(requested, tokenizer.encode("Moon, rocket!")) == 2
+    assert countKeywords(requested, tokenizer.encode("Moon, rocket, moon!")) == 3
 
 
 @pytest.mark.parametrize("options", [

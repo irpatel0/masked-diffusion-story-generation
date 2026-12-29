@@ -1,0 +1,130 @@
+.gradio-container {
+    --ink: #182f39;
+    --muted: #51646b;
+    --line: #d7e1df;
+    --paper: #fff;
+    --body-background-fill: #f5f8f7;
+    --block-radius: 14px;
+    --block-shadow: none;
+    --block-border-color: var(--line);
+    width: min(1200px, 100vw) !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    margin: auto !important;
+}
+.dark .gradio-container {
+    --ink: #edf7f6;
+    --muted: #adbfca;
+    --line: #364954;
+    --paper: #17242f;
+    --body-background-fill: #101a24;
+}
+#intro {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 0 0;
+}
+#intro h1, .story h2 { color: var(--ink); margin: 0; }
+#intro h1 { font: bold clamp(32px, 4vw, 44px)/1.1 Georgia, serif; letter-spacing: -.035em; }
+#intro p { flex-basis: 100%; color: var(--muted); margin: 0; font-size: 16px; }
+#intro nav { display: flex; gap: 20px; }
+#intro a { font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }
+#intro a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.ar-panel { --accent: #087769; --tint: #ccf4e8; }
+.diff-panel { --accent: #6846b4; --tint: #e8dfff; }
+.dark .ar-panel { --accent: #7de3cb; --tint: #154940; }
+.dark .diff-panel { --accent: #c8afff; --tint: #443466; }
+.story {
+    border-radius: 16px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 20px 22px 16px;
+    box-shadow: 0 3px 12px #132c3507;
+}
+.story h2 { font: 600 17px/1.4 Arial, sans-serif; color: var(--accent); }
+.story h2::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin: 0 9px 2px 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+.story .prose-text {
+    color: var(--ink);
+    height: clamp(384px, 47vh, 544px);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    margin: 14px 0;
+    padding-right: 6px;
+    font: 17px/1.55 Georgia, serif;
+}
+.story mark {
+    background: var(--tint);
+    color: var(--accent);
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 0 2px;
+}
+.preview {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    gap: 18px;
+    max-width: 265px;
+    margin: auto;
+    height: 100%;
+    font: 15px/1.5 Arial, sans-serif;
+    color: var(--muted);
+}
+.preview div { display: flex; gap: 5px; }
+.preview i { width: 15px; height: 19px; border-radius: 4px; background: var(--line); }
+.preview .cell-1 { background: var(--accent); }
+.story dl {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    margin: 0;
+}
+.story dt { font-size: 13px; color: var(--muted); }
+.story dd { font-size: 16px; font-weight: 600; color: var(--ink); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+#prompts { align-items: center; gap: 8px; }
+#examples-label { flex: 0 0 110px !important; min-width: 110px !important; }
+#prompts p { color: var(--muted); font-size: 14px; }
+#prompts button {
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 2em;
+    padding: 8px 15px;
+    white-space: nowrap;
+    min-width: fit-content !important;
+}
+#prompts button:hover { border-color: #5277d9; }
+#generate { background: #345bc1; color: white; border: none; border-radius: 12px; min-height: 48px; font-size: 16px; }
+#generate:hover { background: #294ca9; }
+@media (min-width: 681px) and (max-height: 950px) {
+    .gradio-container { --layout-gap: 10px; }
+    #intro { padding-top: 0; }
+    .story { padding-block: 14px 12px; }
+    .story .prose-text { height: clamp(344px, 46vh, 424px); margin-block: 10px; }
+    .story dl { padding-top: 10px; }
+}
+@media (max-width: 680px) {
+    #examples-label { flex-basis: 100% !important; }
+    #prompts button { flex-grow: 1 !important; }
+    #intro { padding-top: 6px; }
+    #intro nav { order: 1; }
+    .story { padding: 13px; }
+    .story .prose-text { height: 225px; font-size: 16px; }
+    .preview { gap: 10px; font-size: 14px; }
+    .story dt { font-size: 12px; }
+    .story dd { font-size: 14px; }
+}

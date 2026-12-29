@@ -7,7 +7,7 @@ import argparse
 from torch.utils.data import DataLoader
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-from src.inference import generate_from_tokens
+from src.inference import countKeywords, generate_from_tokens
 from src.model_loader import load_model
 from src.models import StoryDataset
 
@@ -22,16 +22,6 @@ def perplexityScore(story, gpt2Tokenizer, gpt2Model, device):
     ppl = torch.exp(loss).item()
     return ppl
 
-#Count how many times the keywords appear in the generated story
-def countKeywords(keyword_tokens, story_tokens):
-    words = story_tokens.copy()
-    included = 0
-    for kw in keyword_tokens:
-        if kw in words:
-            included += 1
-            words.remove(kw)
-    return included
-            
 def evaluate(arModel, diffModel, dataloader, device, gpt2Tokenizer, gpt2Model, temp, bias_scale, steps, numSamples):
 
     tokenizer = arModel.tokenizer

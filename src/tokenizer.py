@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 class Tokenizer:
+    WORD_OR_SYMBOL = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*|\d+|[^\s]")
     PAD_ID = 0
     UNK_ID = 1
     SEP_ID = 2
@@ -50,9 +51,8 @@ class Tokenizer:
 
     #seperate a text into the indivdual words or punctuation
     def split(self, text):
-        word_or_symbol = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*|\d+|[^\s]")
         formatted = text.lower().replace("\u2018", "'").replace("\u2019", "'")
-        return word_or_symbol.findall(formatted)
+        return self.WORD_OR_SYMBOL.findall(formatted)
 
     #get number of words in tokenizer
     def __len__(self):

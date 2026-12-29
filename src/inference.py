@@ -1,5 +1,6 @@
 import math
 import time
+from collections import Counter
 
 import torch
 
@@ -7,20 +8,29 @@ from src import autoregressive, diffusion
 from src.models import PREFIX_LENGTH
 
 
-def generate_story(model, keywords, temperature=0.7, bias_scaling=0.08, steps=128, seed=None):
+def countKeywords(keyword_tokens, story_tokens):
+    return sum((Counter(keyword_tokens) & Counter(story_tokens)).values())
+
+
+def encode_keywords(tokenizer, keywords):
     if isinstance(keywords, str) or len(keywords) != PREFIX_LENGTH - 1:
         raise ValueError("Provide exactly three keywords")
 
-    #turn raw strings into token IDs
     tokens = []
-    for word in keywords:
-        token = model.tokenizer.encode(word)
+    for i, word in enumerate(keywords, 1):
+        if not isinstance(word, str) or not word.strip():
+            raise ValueError(f"Enter a word for keyword {i}. Try rocket, moon or friendly.")
+        token = tokenizer.encode(word)
         if len(token) != 1:
-            raise ValueError(f"Expected one token per keyword, got {word!r}")
-        if token[0] == model.tokenizer.UNK_ID:
-            raise ValueError(f"Received a keyword not in vocab: {word!r}")
+            raise ValueError(f"Use a single word in keyword {i}. Remove extra words or punctuation.")
+        if token[0] == tokenizer.UNK_ID:
+            raise ValueError(f"The model doesn't know keyword {i}. Try a common word like moon or park.")
         tokens.append(token[0])
+    return tokens
 
+
+def generate_story(model, keywords, temperature=0.7, bias_scaling=0.08, steps=128, seed=None):
+    tokens = encode_keywords(model.tokenizer, keywords)
     return generate_from_tokens(model, tokens, temperature, bias_scaling, steps, seed)
 
 
