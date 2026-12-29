@@ -19,12 +19,12 @@ def encode_keywords(tokenizer, keywords):
     tokens = []
     for i, word in enumerate(keywords, 1):
         if not isinstance(word, str) or not word.strip():
-            raise ValueError(f"Enter a word for keyword {i}. Try rocket, moon or friendly.")
+            raise ValueError(f"Enter a word for Keyword {i}. Try rocket, moon or friendly.")
         token = tokenizer.encode(word)
         if len(token) != 1:
-            raise ValueError(f"Use a single word in keyword {i}. Remove extra words or punctuation.")
+            raise ValueError(f"Use a single word in Keyword {i}. Remove extra words or punctuation.")
         if token[0] == tokenizer.UNK_ID:
-            raise ValueError(f"The model doesn't know keyword {i}. Try a common word like moon or park.")
+            raise ValueError(f"The model doesn't know Keyword {i}. Try a common word like moon or park.")
         tokens.append(token[0])
     return tokens
 
@@ -34,7 +34,7 @@ def generate_story(model, keywords, temperature=0.7, bias_scaling=0.08, steps=12
     return generate_from_tokens(model, tokens, temperature, bias_scaling, steps, seed)
 
 
-def generate_from_tokens(model, keyword_tokens, temperature=0.7, bias_scaling=0.08, steps=128, seed=None):
+def generate_from_tokens(model, keyword_tokens, temperature=0.7, bias_scaling=0.08, steps=128, seed=None, reveal_steps=None):
 
     #checks for valid args
     if len(keyword_tokens) != PREFIX_LENGTH - 1:
@@ -59,7 +59,7 @@ def generate_from_tokens(model, keyword_tokens, temperature=0.7, bias_scaling=0.
     if model.causal:
         tokens = autoregressive.generate_tokens(*args, generator=generator)
     else:
-        tokens = diffusion.generate_tokens(*args, steps=steps, generator=generator)
+        tokens = diffusion.generate_tokens(*args, steps=steps, generator=generator, reveal_steps=reveal_steps)
 
     story = model.tokenizer.decode(tokens)
     return {

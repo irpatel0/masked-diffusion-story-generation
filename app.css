@@ -71,6 +71,37 @@
     border-radius: 4px;
     padding: 0 2px;
 }
+/* Include the last word's fade in each panel's measured share of the replay. */
+@media (prefers-reduced-motion: no-preference) {
+    .playback { --fade: min(140ms, calc(var(--duration) * 0.1)); }
+    .playback dd { animation: show-metrics 0s var(--duration) backwards; }
+    .playback .reveal {
+        animation: reveal-word var(--fade) ease-out calc(var(--when) * (var(--duration) - var(--fade))) backwards;
+    }
+    .diff-panel .playback .reveal { --mask: var(--tint); border-radius: 4px; }
+    .playback h2 { position: relative; }
+    .playback h2::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -5px;
+        height: 2px;
+        background: var(--accent);
+        transform-origin: left;
+        animation: story-progress var(--duration) linear forwards;
+    }
+}
+@keyframes show-metrics {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+}
+@keyframes reveal-word {
+    from { color: transparent; background-color: var(--mask, transparent); }
+}
+@keyframes story-progress {
+    from { transform: scaleX(0); }
+    95% { opacity: 1; }
+    to { transform: scaleX(1); opacity: 0; }
+}
 .preview {
     display: grid;
     align-content: center;

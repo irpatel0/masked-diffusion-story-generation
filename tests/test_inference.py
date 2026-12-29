@@ -22,7 +22,7 @@ def model():
     ["rocket", "moon", "friendly moon"],
 ])
 def test_invalid_keywords(model, keywords):
-    with pytest.raises(ValueError, match="keyword"):
+    with pytest.raises(ValueError, match="(?i)keyword"):
         generate_story(model, keywords)
 
 

@@ -67,7 +67,7 @@ def train(model, dataloader, epochs, device):
     return model
 
 # Reverse process: start with a fully masked story and unmask it over a number of steps
-def generate_tokens(model, device, kw_tokens, temp, bias_scaling, steps, generator=None):
+def generate_tokens(model, device, kw_tokens, temp, bias_scaling, steps, generator=None, reveal_steps=None):
     model.eval()
 
     unused_kw = kw_tokens.copy()
@@ -80,6 +80,8 @@ def generate_tokens(model, device, kw_tokens, temp, bias_scaling, steps, generat
         generated = torch.full((1, MAX_LENGTH), MASK_ID).to(device).long()
         # Except the prefix
         generated[0, :PREFIX_LENGTH] = torch.tensor(tokens).to(device)
+        if reveal_steps is not None:
+            revealed_at = torch.zeros_like(generated[0])
 
         for step in range(steps):
             # Percent of the story that should be revealed before this step
@@ -115,12 +117,18 @@ def generate_tokens(model, device, kw_tokens, temp, bias_scaling, steps, generat
             reveal = still_masked & (torch.rand(MAX_LENGTH, device=device, generator=generator) < reveal_prob)
 
             generated[0, reveal] = sampled[reveal]
+            if reveal_steps is not None:
+                revealed_at.masked_fill_(reveal, step + 1)
 
     # remove the prefix
     generated_tokens = generated[0, PREFIX_LENGTH:].tolist()
     # remove everything after the EOS token
     if EOS_ID in generated_tokens:
         generated_tokens = generated_tokens[:generated_tokens.index(EOS_ID)]
+    if reveal_steps is not None:
+        # Keep the step numbers aligned with the story after removing EOS and padding.
+        times = revealed_at[PREFIX_LENGTH:].tolist()
+        reveal_steps.extend(t for t, token in zip(times, generated_tokens) if token != PAD_ID)
     # remove any remaining [PAD] tokens
     generated_tokens = [token for token in generated_tokens if token != PAD_ID]
     return generated_tokens
